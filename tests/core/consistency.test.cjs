@@ -221,6 +221,11 @@ test('4: the shipped-file list under src/ is exact; no bin/, no CLAUDE.md, no pa
   const want = [
     'core/.claude-plugin/plugin.json',
     'core/hooks/hooks.json',
+    'core/hooks/desktop-meter.cjs',
+    'core/chatgpt/plugin.json',
+    'core/chatgpt/project-instructions.txt',
+    'core/chatgpt/skills/handoff/SKILL.md',
+    'core/chatgpt/skills/model-routing/SKILL.md',
     'core/hooks/meter.cjs',
     'core/hooks/session-start.cjs',
     'core/skills/handoff/SKILL.md',
@@ -230,6 +235,9 @@ test('4: the shipped-file list under src/ is exact; no bin/, no CLAUDE.md, no pa
     'core/templates/settings-snippet.json',
     'search/.claude-plugin/plugin.json',
     'search/.mcp.json',
+    'search/desktop.cjs',
+    'search/chatgpt/plugin.json',
+    'search/chatgpt/mcp.json',
     ...['server.cjs', 'rpc.cjs', 'binder.cjs', 'walker.cjs', 'ignore.cjs', 'floor.cjs', 'scan.cjs', 'chunker.cjs', 'markers.cjs',
       'tokenize.cjs', 'stem.cjs', 'index.cjs', 'rank.cjs', 'store.cjs', 'envelope.cjs', 'fsx.cjs'].map((f) => 'search/server/' + f),
     'search/templates/rules-block.md',
@@ -677,10 +685,13 @@ test('9.13 / fix round 3: the --values-stdin guard judges each sentence: an inst
   assert.deepEqual(wrong, []);
 });
 
-test('3.1 fact 7 still open (iv): README, docs/search.md and docs/install.md each hold the partial-call bullet in "Not yet proven" (PENDING on the two docs pages)', () => {
+test('3.1 fact 7 still open (iv): the README points to both detailed pages and both retain the partial-call caveat', () => {
   const key = norm('when you change some options with `claude plugin configure`, whether the options you did not name are kept has not been seen. If they were dropped, a never-list could stop narrowing.');
   const missing = [];
-  for (const [f, mark] of [[['README.md'], '- '], [['docs', 'search.md'], '- **PENDING:** '], [['docs', 'install.md'], '- **PENDING:** ']]) {
+  for (const page of ['search', 'install']) {
+    const f = ['docs', page + '.md'];
+    const mark = '- **PENDING:** ';
+    assert.ok(read('README.md').includes('(docs/' + page + '.md#not-yet-proven)'));
     const lines = read(...f).split('\n');
     const start = lines.findIndex((l) => /^## Not yet proven\s*$/.test(l));
     if (start < 0) { missing.push(f.join('/') + ': no "Not yet proven" section'); continue; }
@@ -717,7 +728,7 @@ test('11 SR-50 points 7 and 9, 3.1 fact 7, 9.13 (third logged-in probe): README 
   assert.ok(has(rows.never_terms, 'a list set through the interactive form may not drop or skip anything until that form is proven'), 'never_terms row: the caveat says an interactive-form list may not drop or skip');
   assert.ok(!/A chunk holding it is dropped|a file whose path holds it is skipped/.test(rows.never_terms), 'never_terms row must not state the drop as fact');
   // 3.1 fact 7 still open (i) and (iii): the held lines name every manifest option with no
-  // default, and every non-text option with a default, on the README, search and install pages.
+  // default, and every non-text option with a default, on the linked search and install pages.
   // Every page and option is checked; the failures are collected and asserted once.
   const cfg = readJson('src', 'search', '.claude-plugin', 'plugin.json').userConfig;
   const noDefault = Object.keys(cfg).filter((k) => !Object.prototype.hasOwnProperty.call(cfg[k], 'default'));
@@ -725,7 +736,7 @@ test('11 SR-50 points 7 and 9, 3.1 fact 7, 9.13 (third logged-in probe): README 
   assert.ok(noDefault.length > 0 && nonTextDefault.length > 0);
   const missing = [];
   const namedIn = (line) => [...line.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]);
-  for (const [f, start] of [[['README.md'], 'Whether an option with no default that you never set'], [['docs', 'search.md'], '**PENDING:** whether an option that has no default'], [['docs', 'install.md'], 'Whether a never-set option with no default']]) {
+  for (const [f, start] of [[['docs', 'search.md'], '**PENDING:** whether an option that has no default'], [['docs', 'install.md'], 'Whether a never-set option with no default']]) {
     const lines = read(...f).split('\n');
     const line = lines.find((l) => l.includes(start));
     if (!line) { missing.push(f.join('/') + ': no no-default line'); continue; }
@@ -738,9 +749,9 @@ test('11 SR-50 points 7 and 9, 3.1 fact 7, 9.13 (third logged-in probe): README 
   assert.deepEqual(missing, []);
 });
 
-test('11 / 6.11 h: README "Not yet proven" holds the never-list bullet; the copy-by-hand scope is on the 6.11 h note in session-limits and install; the plugins folder is the folder CLAUDE_CODE_PLUGIN_CACHE_DIR names', () => {
+test('11 / 6.11 h: README keeps the never-list warning at opt-in; copy-by-hand and plugin paths are documented', () => {
   const r = norm(read('README.md'));
-  assert.ok(has(r, 'but the never-lists (`never_terms`, `never_folders`, `never_globs`) would not narrow anything'));
+  assert.ok(has(r, 'the never-lists (`never_terms`, `never_folders`, `never_globs`) may not narrow anything'));
   assert.ok(has(norm(read('docs', 'session-limits.md')), '**Config folder inside the project you opened (copy-by-hand install).**'));
   assert.ok(has(norm(read('docs', 'install.md')), '**A config folder inside the project you opened (copy-by-hand install)**'));
   for (const f of [['README.md'], ['docs', 'search.md'], ['docs', 'install.md']]) assert.ok(has(norm(read(...f)), 'the plugins folder is the folder that variable names'), f.join('/'));

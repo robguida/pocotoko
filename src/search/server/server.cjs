@@ -180,7 +180,7 @@ function optionsFromEnv(env) {
 }
 
 /** Copy-by-hand mode: <data root>/search-config.json, read only, never written (9.1). */
-function optionsFromFile(dataRoot) {
+function optionsFromFile(dataRoot, strictLists = false) {
   const file = path.join(dataRoot, CONFIG_FILE);
   let r;
   try {
@@ -197,6 +197,14 @@ function optionsFromFile(dataRoot) {
     return { options: {}, unreadable: true };
   }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { options: {}, unreadable: true };
+  if (strictLists) {
+    for (const key of ['projects', 'never_folders', 'never_globs', 'never_terms']) {
+      if (!Object.hasOwn(obj, key)) continue;
+      if (!Array.isArray(obj[key]) || obj[key].some((item) => typeof item !== 'string' || !item.trim())) {
+        return { options: {}, unreadable: true };
+      }
+    }
+  }
   const out = {};
   for (const k of OPTION_KEYS) {
     if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
@@ -230,7 +238,8 @@ function launchChecks(ctx) {
   if (typeof ctx.env.NODE_PATH === 'string' && ctx.env.NODE_PATH.trim() !== '') warnings.push(LINES.NODE_PATH_SET);
 
   if (binder.nodeInsideProject({
-    execPath: ctx.execPath, projectDir: ctx.env.CLAUDE_PROJECT_DIR, cwd: ctx.cwd, home: ctx.home, platform: ctx.platform,
+    execPath: ctx.execPath, projectDir: ctx.desktopFolder ? ctx.cwd : ctx.env.CLAUDE_PROJECT_DIR,
+    cwd: ctx.cwd, home: ctx.home, platform: ctx.platform,
   })) problems.push(LINES.NODE_IN_PROJECT);
   return { problems, warnings };
 }
@@ -243,11 +252,12 @@ function launchChecks(ctx) {
  * launcher, never read from the environment): { gitCeiling, globalExcludes,
  * nodeVersion, execArgv, inspectorUrl, storeHooks, statBudgetMs }.
  */
-function createServer({ env = process.env, cwd = process.cwd(), serverFile = __filename, seams = {} } = {}) {
+function createServer({ env = process.env, cwd = process.cwd(), serverFile = __filename, seams = {}, desktopFolder } = {}) {
   const platform = process.platform;
   const home = binder.homeDir();
   const launch = launchChecks({
     env,
+    desktopFolder,
     cwd,
     home,
     platform,
@@ -289,7 +299,7 @@ function createServer({ env = process.env, cwd = process.cwd(), serverFile = __f
 
   function bindSteps() {
     if (launch.problems.length) { s.reason = launch.problems[0]; return; }
-    const inst = binder.installMode({ env, serverFile, home, platform });
+    const inst = binder.installMode({ env, serverFile, home, platform, desktopFolder });
     s.install = inst;
     if (inst.mode === 'none') { s.reason = inst.reason; return; }
     if (inst.pluginDataIgnored) s.warnings.push(LINES.PLUGIN_DATA_IGNORED);
@@ -300,15 +310,16 @@ function createServer({ env = process.env, cwd = process.cwd(), serverFile = __f
     if (inst.mode === 'plugin') {
       s.options = optionsFromEnv(env);
     } else {
-      const f = optionsFromFile(inst.dataRoot);
+      const f = optionsFromFile(inst.dataRoot, inst.mode === 'desktop');
       s.options = f.options;
       if (f.unreadable) s.warnings.push(LINES.CONFIG_UNREADABLE);
     }
-    const root = binder.resolveRoot({ env, cwd, platform });
+    const root = binder.resolveRoot({ env: desktopFolder ? {} : env, cwd, platform });
     if (root.refused) { s.reason = root.refused; return; }
     const ctx = {
       home,
       configDir: inst.configDir,
+      protectedDirs: inst.protectedDirs,
       pluginsDir: inst.pluginsDir,
       dataRoot: inst.dataRoot,
       tempDir: binder.tempDir(),
@@ -554,7 +565,12 @@ function createServer({ env = process.env, cwd = process.cwd(), serverFile = __f
   async function onRequest(method, params) {
     if (method === 'initialize') return initialize(params);
     if (method === 'ping') return {};
-    if (method === 'tools/list') return { tools: TOOL_DEFS };
+    if (method === 'tools/list') {
+      if (!desktopFolder) return { tools: TOOL_DEFS };
+      return { tools: TOOL_DEFS.map((tool) => ({
+        ...tool, annotations: { readOnlyHint: tool.name !== 'refresh', destructiveHint: false, openWorldHint: false },
+      })) };
+    }
     return callTool(params);
   }
 
@@ -575,20 +591,26 @@ function createServer({ env = process.env, cwd = process.cwd(), serverFile = __f
 // ---------------------------------------------------------------------------
 // Terminal skip report (SR-33): path and rule id only, never file text.
 
-async function skipReport({ env = process.env, cwd = process.cwd(), serverFile = __filename, out = process.stdout, seams = {} } = {}) {
+async function skipReport({ env = process.env, cwd = process.cwd(), serverFile = __filename, out = process.stdout, seams = {}, desktopFolder } = {}) {
   const platform = process.platform;
   const home = binder.homeDir();
   const print = (line) => out.write(line + '\n');
-  const inst = binder.installMode({ env, serverFile, home, platform });
+  const inst = binder.installMode({ env, serverFile, home, platform, desktopFolder });
   if (inst.mode === 'none') { print('skip report: ' + inst.reason); return 1; }
   if (inst.sourceFolder) { print('skip report: ' + LINES.SOURCE_FOLDER); return 1; }
-  const options = inst.mode === 'plugin' ? optionsFromEnv(env) : optionsFromFile(inst.dataRoot).options;
-  const root = binder.resolveRoot({ env, cwd, platform });
+  const options = inst.mode === 'plugin' ? optionsFromEnv(env) : optionsFromFile(inst.dataRoot, inst.mode === 'desktop').options;
+  const root = binder.resolveRoot({ env: desktopFolder ? {} : env, cwd, platform });
   if (root.refused) { print('skip report: ' + root.refused); return 1; }
-  const refused = binder.refusedRoot(root.rootReal, {
+  const ctx = {
     home, configDir: inst.configDir, pluginsDir: inst.pluginsDir, dataRoot: inst.dataRoot, tempDir: binder.tempDir(), platform,
-  });
+    protectedDirs: inst.protectedDirs,
+  };
+  const refused = binder.refusedRoot(root.rootReal, ctx);
   if (refused) { print('skip report: ' + refused); return 1; }
+  if (desktopFolder && !binder.projectSwitch(root.rootReal, options.projects, ctx).enabled) {
+    print('skip report: ' + binder.REASONS.NOT_ENABLED);
+    return 1;
+  }
   const filter = floor.buildFilter(options);
   const ig = ignoreMod.createIgnore(root.rootReal, { globalExcludes: seams.globalExcludes, ceiling: seams.gitCeiling || null });
   const counts = { listed: 0, failed: 0, kept: 0 };
@@ -647,9 +669,9 @@ function installSignalHandlers(server, proc = process) {
   }
 }
 
-function main(seams = {}) {
+function main(seams = {}, desktopFolder) {
   if (process.argv.includes('--skip-report')) {
-    skipReport({ seams }).then((code) => { process.exitCode = code; }, () => { process.exitCode = 1; });
+    skipReport({ seams, desktopFolder }).then((code) => { process.exitCode = code; }, () => { process.exitCode = 1; });
     return null;
   }
   const errorOut = process.stderr;
@@ -657,7 +679,7 @@ function main(seams = {}) {
   // Errors are reported by name only, never by message (SR-17).
   process.on('uncaughtException', (err) => diag(rpc.errName(err)));
   process.on('unhandledRejection', (err) => diag(rpc.errName(err)));
-  const server = createServer({ seams });
+  const server = createServer({ seams, desktopFolder });
   installSignalHandlers(server);
   rpc.serve({
     input: process.stdin,

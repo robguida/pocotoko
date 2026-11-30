@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pocotoko-search",
+  "version": "0.1.0",
+  "description": "Search notes and documentation in explicitly enabled local project folders."
+}

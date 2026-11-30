@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### ChatGPT support
+
+- Added a browser Project instruction block, portable handoff and model-routing skills, and a build for two manually installed desktop plugins. The local marketplace uses `.agents/plugins/marketplace.json`, as required by the [OpenAI packaging guide](https://developers.openai.com/plugins/build/plugins).
+- The desktop meter samples completed model requests through the [documented hook events](https://learn.chatgpt.com/docs/hooks) and resets after compaction. It reports the last request's input count and delivers a handoff in chat. The public skills package does not include lifecycle hooks. Local search uses the same engine, an explicit project list under the user's home and the launch working directory.
+- Replaced the README's open-check list with verification evidence. The outstanding Claude host checks remain in the installation and search guides. See [ChatGPT setup and verification](chatgpt.md).
+
 - **Rule-set snapshot date:** 2026-11-19 (first commit, stop point B1; the final rule-text snapshot is recorded at the release tag).
 
 ### Stop point B1

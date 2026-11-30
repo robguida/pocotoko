@@ -99,7 +99,20 @@ function pluginsDirOf(env, configDir, platform = process.platform) {
  *   install, a developer path; a copy-by-hand install never creates it). The
  *   server then binds nothing and writes nothing (6.7 source-folder rule, 9.6 e).
  */
-function installMode({ env, serverFile, home, platform = process.platform }) {
+function installMode({ env, serverFile, home, platform = process.platform, desktopFolder }) {
+  if (desktopFolder) {
+    const dataRoot = path.join(home, desktopFolder, 'search');
+    // This location belongs to the user. Never take opt-in or exclusions
+    // from a plugin checkout, a project file, or a redirected profile folder.
+    const checked = fsx.checkedFolder(home, [desktopFolder, 'search'], platform);
+    if (checked.problem && checked.problem !== 'missing') {
+      return { mode: 'none', reason: 'Search is off: the local settings folder is unsafe or unreadable.' };
+    }
+    const configDir = path.join(home, '.codex');
+    const protectedDirs = [path.join(home, '.agents'), path.join(home, '.claude'), path.join(home, desktopFolder)];
+    if (isAbsoluteFor(env.CODEX_HOME, platform)) protectedDirs.push(realLoose(env.CODEX_HOME));
+    return { mode: 'desktop', dataRoot, configDir, protectedDirs, pluginsDir: path.dirname(path.dirname(serverFile)) };
+  }
   const configDir = configDirOf(env, home, platform);
   const pluginsDir = pluginsDirOf(env, configDir, platform);
   const serverReal = realLoose(serverFile);
@@ -205,6 +218,9 @@ function refusedRoot(rootReal, ctx) {
   if (isNetworkPath(rootReal, platform, ctx.statfs)) return REASONS.NETWORK;
   if (isFilesystemRoot(rootReal, platform)) return REASONS.FS_ROOT;
   if (ctx.home && fsx.isInside(ctx.home, rootReal, platform)) return REASONS.HOME;
+  if (ctx.protectedDirs && [ctx.configDir, ...ctx.protectedDirs].some((dir) => fsx.isInside(rootReal, dir, platform))) {
+    return 'refused: the folder is a configuration or plugin data directory';
+  }
   if (ctx.configDir && fsx.isInside(rootReal, ctx.configDir, platform)) return REASONS.CONFIG;
   if (ctx.dataRoot && fsx.isInside(rootReal, ctx.dataRoot, platform)) return REASONS.DATA;
   if (ctx.pluginsDir && fsx.isInside(rootReal, ctx.pluginsDir, platform)) return REASONS.PLUGINS;

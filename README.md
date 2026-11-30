@@ -3,6 +3,8 @@ Poco (Spanish for "little") + Toko ("token").
 
 See when a Claude Code chat is getting long, then carry the exact next step into a fresh session with a short hand-off note.
 
+**Using ChatGPT?** Use the [ChatGPT setup guide](docs/chatgpt.md) for browser Project instructions, the portable skills package, or the local desktop meter and optional search.
+
 PocoToko is an independent community project, not made, endorsed or supported by Anthropic. Claude and Claude Code are trademarks of Anthropic.
 
 ## Quick start
@@ -111,16 +113,13 @@ claude plugin marketplace remove pocotoko
 
 Remove the status line entry first if you added one. Copy-by-hand has its own uninstall steps in `docs/install.md`. Notes in the default hand-off folder are deleted with the plugin, unless you used `--keep-data` or set a `handoff_dir`. A hand-off folder you chose yourself is yours; the kit never removes it.
 
-## Not yet proven
+## Verified behavior
 
-These are stated as open, not as fact.
+- **Claude Code installation.** [GitHub Actions run 44899293415](https://github.com/robguida/pocotoko/actions/runs/44899293415) passed all nine jobs on Windows, macOS and Ubuntu with Node 22, 24 and 26. The workflow runs the test suite, strict plugin validation, sandbox installation checks and copy-by-hand checks. The [changelog](docs/changelog.md) records the release and the scope of those checks.
+- **Search results.** Run `node --test tests/search/golden.test.cjs`. The test builds the real index over a fixed set of notes and checks which file ranks first for exact, reworded and misspelled queries.
+- **ChatGPT components.** Six port checks passed on Windows with Node 24. They verified the portable skill layout, the packaged search server over stdio, project opt-in and exclusions, and meter warnings before and after a simulated compaction. Run `node --test tests/chatgpt/port.test.cjs` with Node 22 or later to reproduce them. A signed-in ChatGPT installation still needs a live check.
 
-- Claude Code starting the real search server itself. The live checks used small stand-in servers. They showed how options reach a plugin's server, that such a server is given the folder the session started in, and that a planted `node` program did not run. In the checks, a stand-in server's never-set text option with a default got that default; for search that would apply to `matching` and `word_families`. Whether an option with no default that you never set (`projects`, `extra_types`, `never_folders`, `never_globs`, `never_terms`, `synonyms`) stops it from starting has not been seen.
-- Whether a never-set `drop_contacts` or `max_file_bytes` (options with a default that are not text) stops the search server from starting, and what value it then gets, has not been seen.
-- In a plugin install, the form a list option takes at the server when you set it through the interactive `/plugin configure` form. In the checks, a list stored as one comma-separated line or as JSON-array text reached a plugin's server as stored. If the interactive form stores it differently, `projects` fails closed (search stays off), but the never-lists (`never_terms`, `never_folders`, `never_globs`) would not narrow anything. Until this and the next item are proven, keep sensitive files out of enabled projects, or use the `search: do not index` line.
-- In a plugin install, when you change some options with `claude plugin configure`, whether the options you did not name are kept has not been seen. If they were dropped, a never-list could stop narrowing. Until this and the interactive form are proven, keep sensitive files out of enabled projects, or use the `search: do not index` line.
-- Whether the plugin cache folder variable (`CLAUDE_CODE_PLUGIN_CACHE_DIR`) reaches the search server when the cache is really moved to another place. In the checks it reached a plugin's server unchanged, but it was set to the default place there.
-- A skill loading inside a live session, and whether a project's own settings can move your config folder.
+For the open Claude host checks, including interactive search settings and live skill loading, see [search verification details](docs/search.md#not-yet-proven) and [installation verification details](docs/install.md#not-yet-proven).
 
 ## Docs
 

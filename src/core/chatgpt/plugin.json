@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pocotoko",
+  "version": "0.1.0",
+  "description": "Carry work into a fresh chat and choose an appropriate level of effort."
+}
