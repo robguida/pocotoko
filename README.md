@@ -18,7 +18,7 @@ Run this in your terminal to install the core plugin:
 claude plugin install pocotoko --marketplace robguida/pocotoko
 ```
 
-**Only the VS Code extension?** Its chat panel does not run `/plugin` lines, and the extension does not put `claude` on your `PATH`, so the line above is not found. See [VS Code extension](docs/install.md#vs-code-extension) for three ways to install.
+**Only the VS Code extension?** Its chat panel does not run `/plugin` install lines, and the extension does not put `claude` on your `PATH`, so the line above is not found. See [VS Code extension](docs/install.md#vs-code-extension) for three ways to install.
 
 After installing, open Claude Code in your project. To show the optional chat-length meter at the bottom of the screen, run `/pocotoko:meter-statusline`.
 

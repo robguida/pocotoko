@@ -37,24 +37,24 @@ The last line is optional and adds search. The one-command form is `claude plugi
 
 If you use Claude Code only through its VS Code extension, two things differ. Both come from the Claude Code docs.
 
-- The chat panel does not run `/plugin` lines. It answers "/plugin isn't available in this environment."
+- The chat panel does not run a `/plugin` line that has something after it, such as the install lines. It answers "/plugin isn't available in this environment." `/plugins`, or `/plugin` typed alone, opens the **Manage plugins** screen.
 - Installing the extension does not put `claude` on your `PATH`, so a line that starts with `claude` is not found in a terminal. The extension keeps its own private copy of the program for the chat panel.
 
 There are three ways to install. Try them in this order.
 
-1. **The Manage plugins screen.** Type `/plugins` (with an s) in the chat box. On the **Marketplaces** tab, add this kit's GitHub repository: enter the source from the first install line above, which is the text after `marketplace add`. On the **Plugins** tab, click **Install** on `pocotoko` and choose **Install for you**. These steps are from the Claude Code docs. They have not been run with this kit yet (see "Not yet proven").
+1. **The Manage plugins screen.** Type `/plugins`, or `/plugin` alone, in the chat box. On the **Marketplaces** tab, add this kit's GitHub repository: enter the source from the first install line above, which is the text after `marketplace add`. On the **Plugins** tab, click **Install** on `pocotoko` and choose **Install for you**. These steps are from the Claude Code docs. They have not been run with this kit yet (see "Not yet proven").
 2. **Install the standalone Claude Code program.** Then `claude` works in any terminal, and the install lines above run as written. The extension and the terminal share the same plugins.
 3. **Use the copy inside the extension (Windows, seen on one computer).** The Claude Code docs do not describe this, so it may change. The extension folder holds a `claude.exe` under `resources/native-binary`. In PowerShell, run the install lines with its full path in place of `claude`:
 
 ```powershell
-& "C:\Users\<you>\.vscode\extensions\anthropic.claude-code-<version>-win32-x64\resources\native-binary\claude.exe" plugin marketplace add robguida/pocotoko
-& "C:\Users\<you>\.vscode\extensions\anthropic.claude-code-<version>-win32-x64\resources\native-binary\claude.exe" plugin install pocotoko@pocotoko
+& "C:\Users\<you>\.vscode\extensions\anthropic.claude-code-<extension-version>-win32-x64\resources\native-binary\claude.exe" plugin marketplace add robguida/pocotoko#v<version>
+& "C:\Users\<you>\.vscode\extensions\anthropic.claude-code-<extension-version>-win32-x64\resources\native-binary\claude.exe" plugin install pocotoko@pocotoko
 ```
 
-Replace `<you>` with your Windows user name, and `<version>` with the number in that folder's name on your computer.
+Replace `<you>` with your Windows user name, `<extension-version>` with the number in that folder's name on your computer, and `<version>` with a release number, as in the first install line.
 
 - After an install from a terminal, start a new session. On the computer where the third way was tried, VS Code was fully closed (every window) and opened again first.
-- `/plugin configure` is a `/plugin` line too, so the chat panel does not run it. From a terminal, `claude plugin configure` does the same job.
+- `/plugin configure` is a `/plugin` line with something after it, so the chat panel does not run it. From a terminal, `claude plugin configure` does the same job.
 - The panel may not draw the status line. See `session-limits.md`.
 
 ### Search options and the folder you start in
@@ -365,7 +365,7 @@ if (Test-Path -LiteralPath "$KIT" -PathType Container) {
 
 ## Troubleshooting
 
-- **"/plugin isn't available in this environment":** a `/plugin` line was typed in the VS Code chat panel. See "VS Code extension" above.
+- **"/plugin isn't available in this environment":** a `/plugin` line with something after it, such as an install line, was typed in the VS Code chat panel. See "VS Code extension" above.
 - **`claude` is not recognized, or not found, in a terminal:** the VS Code extension alone does not put it on your `PATH`. See "VS Code extension" above.
 - **An older Node is found first:** `node -v` shows a version below 22 although a newer one is installed. Put the newer Node first on your `PATH`, or remove the old one. Then start a new session.
 - **See whether the hooks are loaded:** run `/hooks` in a session.
