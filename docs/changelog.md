@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### VS Code extension install notes
+
+- **Docs read on:** 2026-12-09. Pages: [VS Code](https://code.claude.com/docs/en/vs-code.md), [install plugins](https://code.claude.com/docs/en/plugins/install.md) and [plugin commands](https://code.claude.com/docs/en/plugins/cli-reference.md).
+- **Spec differs from the docs; the docs are followed.** Spec 12.1 gives the first install line as a `/plugin marketplace add` line. The docs say the VS Code extension's chat panel does not run `/plugin` lines (it answers "/plugin isn't available in this environment"), that plugins are managed there on the Manage plugins screen (`/plugins`), and that installing the extension does not put `claude` on the shell `PATH`. So `docs/install.md` now gives all three install lines in the terminal form, names the in-session form in one line under them, and has a new "VS Code extension" part with three ways to install. The README quick start points to it.
+- **Seen on one Windows computer:** a `/plugin` line typed in the chat panel was refused with that message; `claude` was not found in PowerShell; the `claude.exe` inside the extension folder (`resources/native-binary`) added the marketplace and installed the core plugin. The docs do not describe running that copy by hand, so the install page says so.
+- **Not yet proven:** the Manage plugins screen with this kit, and the copy inside the extension on macOS, Linux or a second Windows computer. Both are listed as PENDING in `docs/install.md`.
+- Troubleshooting gained three entries: the refused `/plugin` line, `claude` not found, and an older Node found first on `PATH`.
+
 ### ChatGPT support
 
 - Added a browser Project instruction block, portable handoff and model-routing skills, and a build for two manually installed desktop plugins. The local marketplace uses `.agents/plugins/marketplace.json`, as required by the [OpenAI packaging guide](https://developers.openai.com/plugins/build/plugins).

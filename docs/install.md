@@ -11,13 +11,18 @@ This page covers both ways to install the kit, the notes for each system, uninst
 
 ## Plugin install
 
+Run these lines in a terminal, not in the chat box:
+
 ```
-/plugin marketplace add robguida/pocotoko#v<version>
+claude plugin marketplace add robguida/pocotoko#v<version>
 claude plugin install pocotoko@pocotoko
 claude plugin install pocotoko-search@pocotoko
 ```
 
 The last line is optional and adds search. The one-command form is `claude plugin install pocotoko --marketplace robguida/pocotoko`.
+
+- In a Claude Code session in a terminal, `/plugin marketplace add` with the same source does the same job as the first line.
+- **Only the VS Code extension?** Neither form works there as written. See [VS Code extension](#vs-code-extension) below.
 
 - Pin a version with `#`, as shown: replace `<version>` with a release number. A tag after `@` on a full web address is read as the address of a marketplace file, and fails.
 - Then, if you want to change a default, run `/plugin configure`. See `session-limits.md` for the meter options and `search.md` for the search options.
@@ -27,6 +32,30 @@ The last line is optional and adds search. The one-command form is `claude plugi
 **Installing from a local folder is a developer path only.** It runs the plugin from its source folder, and in that mode the kit saves nothing: no meter warnings, no hand-off files, and search is off with a message that says so. It is not offered as a user install. To test plugin mode as a developer, install from a git source.
 
 **Organisations with managed MCP settings.** If your organisation's managed MCP configuration takes exclusive control of MCP servers, you will not get plugin MCP servers, so the search plugin cannot start for you. This comes from the Claude Code docs, and two live runs showed it: with such a file in place no plugin MCP server was listed or started; with the file moved aside, they all were. The core plugin has only hooks and skills, so it is not affected. On a machine like that, `claude mcp add --scope user` was refused ("enterprise MCP configuration is active and has exclusive control over MCP servers"), so the copy-by-hand step that registers the search server cannot work there either. A copy-by-hand install of the core alone is fine.
+
+### VS Code extension
+
+If you use Claude Code only through its VS Code extension, two things differ. Both come from the Claude Code docs.
+
+- The chat panel does not run `/plugin` lines. It answers "/plugin isn't available in this environment."
+- Installing the extension does not put `claude` on your `PATH`, so a line that starts with `claude` is not found in a terminal. The extension keeps its own private copy of the program for the chat panel.
+
+There are three ways to install. Try them in this order.
+
+1. **The Manage plugins screen.** Type `/plugins` (with an s) in the chat box. On the **Marketplaces** tab, add this kit's GitHub repository: enter the source from the first install line above, which is the text after `marketplace add`. On the **Plugins** tab, click **Install** on `pocotoko` and choose **Install for you**. These steps are from the Claude Code docs. They have not been run with this kit yet (see "Not yet proven").
+2. **Install the standalone Claude Code program.** Then `claude` works in any terminal, and the install lines above run as written. The extension and the terminal share the same plugins.
+3. **Use the copy inside the extension (Windows, seen on one computer).** The Claude Code docs do not describe this, so it may change. The extension folder holds a `claude.exe` under `resources/native-binary`. In PowerShell, run the install lines with its full path in place of `claude`:
+
+```powershell
+& "C:\Users\<you>\.vscode\extensions\anthropic.claude-code-<version>-win32-x64\resources\native-binary\claude.exe" plugin marketplace add robguida/pocotoko
+& "C:\Users\<you>\.vscode\extensions\anthropic.claude-code-<version>-win32-x64\resources\native-binary\claude.exe" plugin install pocotoko@pocotoko
+```
+
+Replace `<you>` with your Windows user name, and `<version>` with the number in that folder's name on your computer.
+
+- After an install from a terminal, start a new session. On the computer where the third way was tried, VS Code was fully closed (every window) and opened again first.
+- `/plugin configure` is a `/plugin` line too, so the chat panel does not run it. From a terminal, `claude plugin configure` does the same job.
+- The panel may not draw the status line. See `session-limits.md`.
 
 ### Search options and the folder you start in
 
@@ -336,6 +365,9 @@ if (Test-Path -LiteralPath "$KIT" -PathType Container) {
 
 ## Troubleshooting
 
+- **"/plugin isn't available in this environment":** a `/plugin` line was typed in the VS Code chat panel. See "VS Code extension" above.
+- **`claude` is not recognized, or not found, in a terminal:** the VS Code extension alone does not put it on your `PATH`. See "VS Code extension" above.
+- **An older Node is found first:** `node -v` shows a version below 22 although a newer one is installed. Put the newer Node first on your `PATH`, or remove the old one. Then start a new session.
 - **See whether the hooks are loaded:** run `/hooks` in a session.
 - **See why something did not start:** start Claude Code with `claude --debug` and read what it logs about the hook or the server.
 - **No meter warnings:** check the sizes (`session-limits.md`), and look for a one-line "saves nothing" message at session start. It names the cause: a config folder inside a git repo, a local-folder install, or an unset plugin data folder.
@@ -356,5 +388,7 @@ These are open. Nothing here is stated as fact.
 - **PENDING:** whether the plugin cache folder variable (`CLAUDE_CODE_PLUGIN_CACHE_DIR`) reaches the search server when the cache is really moved to another place. In the checks it reached a plugin's server unchanged, but it was set to the default place there.
 - **PENDING:** the copy-by-hand step that registers the search server, on a machine with an organisation-managed MCP file. It was refused there. The step's arguments are proven; a run on a machine without that file is still needed.
 - **PENDING:** both install forms, and the pinned-version form, run against the host repository.
+- **PENDING:** an install through the VS Code extension's Manage plugins screen (`/plugins`). The steps are from the Claude Code docs. They have not been run with this kit.
+- **PENDING:** the copy of `claude` inside the VS Code extension folder, on macOS and Linux and on a second Windows computer. It installed the core plugin on one Windows computer. The Claude Code docs do not describe running it by hand.
 - **PENDING:** whether a project's own settings can move your config folder into the project. The kit's check for that is in place and tested, but the live behaviour has not been verified.
 - **PENDING:** a skill loading inside a live session. Its presence in the plugin's parts list has been checked.
