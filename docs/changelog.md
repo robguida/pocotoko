@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Release check for v0.1.0
+
+The release check the spec asks for at a tag (6.8, 13.4, 16 b), run once with a signed-in account in a sandbox home. Nothing under `src/` changed.
+
+- **Run on:** 2026-12-10, Windows 11 (x64), with a sandbox-only script; the owner signed in once (one browser sign-in, stored in the sandbox config folder only). Node 26.15.0 for the runner and first on `PATH` for every hook.
+- **Claude Code version tested:** 2.1.329, the CI pin (`CLAUDE_CODE_VERSION` in `.github/workflows/ci.yml`): the native program of the pinned npm package installed with `--ignore-scripts`, as CI installs it. Every session's start event reported 2.1.329.
+- **What was installed:** both plugins, with `claude plugin marketplace add` given the host repo's git address (not the README's short `<owner>/<repo>` form, and no tag) and then `claude plugin install` for each (`main` at `f775e69`), into a sandbox home under `sandbox/`. Plugin mode. The marketplace add and both installs ran before the sign-in, with no login. Every sandbox home sits inside this repo's git work tree, so the kit ran in its write-nothing mode (6.7): the session-start hook gave the git-repo line, and the meter wrote and printed nothing. So this run shows the meter hook is started for a prompt (the debug log lists it); its size warnings were not exercised here (the tests cover them).
+- **Isolation:** `--setting-sources user` on every session except the two 6.11 h sessions (`user,project`); instruction files in every folder above the run folder excluded (`claudeMdExcludes`); the managed-settings path pointed at an empty folder (this does not move the organisation-managed MCP file, which Claude Code reads from its own fixed system location); account connectors off. Claude Code's own four built-in plugins (`@builtin`) also loaded; they ship inside the program.
+- **Sessions:** five short print-mode sessions (a one-word reply; `/pocotoko:handoff`; `/pocotoko:meter-statusline`; two in projects with a settings `env`), all exit 0. No message text was kept: the results hold none, the transcripts were reduced to their shape, and the raw transcripts were deleted with the sandbox home.
+- **Guard:** the check run made 6 guarded Claude Code calls, 0 refused, 0 with a watched real item changed. At the end the sandbox login was logged out (`auth logout`, exit 0) and the sandbox home deleted, with no credentials file left. The browser window the sign-in opened kept its own profile inside the run folder under `sandbox/` and was still open; it was closed and its profile folder deleted, so no sign-in is left there either.
+
+| Check | Spec | Result |
+|---|---|---|
+| Claude Code fires the kit's `SessionStart` hook | 13.4 (`sandbox --check` held row 2: hooks and 6.11 h) | PASS: the git-repo line and the routing block reached the session |
+| Claude Code starts the kit's `UserPromptSubmit` hook (the meter) | 13.4 (`sandbox --check` held row 2: hooks and 6.11 h) | PASS, from the debug log only: it lists the hook with the installed `meter.cjs` for the prompt. The stream showed no meter event; in write-nothing mode the meter prints nothing |
+| The text injected at session start contains the routing block of `src/core/skills/model-routing/SKILL.md` | 5.1, 16 b | PASS: a contains-match after line ends and trailing spaces are normalised, not a byte compare |
+| The three skills are listed in the session; `/pocotoko:handoff` and `/pocotoko:meter-statusline` load their own text | 14.3 ("sandbox load") | PASS |
+| A project settings `env` value reaches hooks | 6.11 h | PASS: a marker variable set there arrived at `SessionStart` and at `UserPromptSubmit` |
+| A project settings `env` `CLAUDE_CONFIG_DIR` at hooks | 6.11 h | Recorded: hooks saw the sandbox config folder, not the project value |
+| Transcript shape re-captured with `scripts/capture-shape.mjs` and compared with `tests/fixtures/transcript-real-shape.jsonl` | 6.8 | PASS: `shape: same` |
+| The search server in the session | 9.9 | Not started live: the organisation-managed MCP file on this machine stops plugin MCP servers, as in the earlier logged-in runs. Not a login step (`sandbox --check` held row 1: the search server) |
+
+- **6.8 compare, run twice on the same transcript, verbatim:** inside the release script (it calls `scripts/capture-shape.mjs`'s own compare, result 0), and then by hand before clean-up with the spec's command `node scripts/capture-shape.mjs <transcript> --compare tests/fixtures/transcript-real-shape.jsonl` (exit 0). Both printed `shape: same` and `capture: records 31, failed 0`.
+- **Summary line, verbatim:** `release login check: succeeded 14, failed 0, skipped 0 (recorded 3; guarded Claude Code calls: 6, refused 0)`, with `sandbox guard: real config items unchanged`.
+- **No-login checks, same program (Windows 11, Node 26.15.0), verbatim:**
+    - `scrub public: PASS (124 files)`
+    - `scrub private: PASS (124 files)`
+    - `validate --strict: succeeded 3, failed 0, skipped 0`
+    - `sandbox --check: succeeded 47, failed 0, skipped 3 (held 3; Claude Code CLI calls: 18)` with `sandbox guard: real config items unchanged`
+    - `copy-by-hand --check: succeeded 143, failed 0, skipped 98 (held 6; runs: 15, Claude Code CLI calls: 36)` with `same installed state: node and bash`, `same installed state: node and powershell` and `sandbox guard: real config items unchanged`
+- **Seen with no login (a trial run of the same script before the sign-in, 2.1.329):** in print mode with no login, Claude Code still started the session, fired the kit's session-start hook, started its meter hook (the debug log lists it), injected the routing block, loaded both skills' text and passed a project settings `env` value to hooks; only the model call failed, so its transcript shape was an error record. Of the steps above, only the 6.8 capture needed the login. The held reason in `scripts/sandbox.mjs` ("needs a logged-in session") is left as it is for this version.
+- **Not run, and why (none is a login step):** the real search server and the search option questions (`sandbox --check` held row 1) need a machine without an organisation-managed MCP file; the `<owner>/<repo>#v<version>` install form (`sandbox --check` held row 3) needs the tag; `/tasks` (interactive) was not probed.
+- **Final rule-text snapshot:** tag `v0.1.0`; the routing block (5.1: the marked block, markers included, in `src/core/skills/model-routing/SKILL.md`, file blob `b518559`; the whole file `src/core/templates/rules-block.md`, blob `d4531fa`, is that marked block byte for byte plus its final line end, and the blob ids differ only because they name whole files) and the search block (9.9: `src/search/templates/rules-block.md`, blob `d3c6023`) are final for this version; Claude Code version tested: 2.1.329.
+
 ### VS Code extension install notes
 
 - **Docs read on:** 2026-12-09. Pages: [VS Code](https://code.claude.com/docs/en/vs-code.md), [install plugins](https://code.claude.com/docs/en/plugins/install.md), [plugin commands](https://code.claude.com/docs/en/plugins/cli-reference.md) and [plugin troubleshooting](https://code.claude.com/docs/en/plugins/troubleshooting.md).
@@ -521,6 +555,7 @@ Built: `src/core/hooks/meter.cjs` (prompt hook, `--statusline`, `--sync`, `--sel
     - **POSIX only** (counted skips on Windows, proven by CI): the FIFO case of T-38 and the `0700`/`0600` modes with a loose umask.
     - **6.8 release re-capture** (`scripts/capture-shape.mjs`) and the sandbox check that spawns each `hooks.json` command: the dev-script and install-proof stages (B9).
         ⚠ PARTLY SUPERSEDED 2026-11-20 by docs/changelog.md (B9 build): per its section B9 install proof, scripts/capture-shape.mjs and the sandbox check that spawns each hooks.json command are built. The release re-capture itself still needs a logged-in run on the tested version.
+        ⚠ PARTLY SUPERSEDED 2026-12-10 by docs/changelog.md (release check): per its section Release check for v0.1.0, the release re-capture ran logged in on 2.1.329: shape the same as the fixture.
     - **Re-probe:** `CLAUDE_PLUGIN_OPTION_*` arrival in hooks (the seam above); a live `/compact` record name.
         ⚠ PARTLY SUPERSEDED 2026-11-20 by docs/changelog.md (project manager): per its section Day-one checks — live probe, logged-in half, second run (step 0c), the `CLAUDE_PLUGIN_OPTION_*` arrival in hooks is answered and the seam closed; a live `/compact` record name is still open.
 - **B2 review fixes** (the independent review of B2; spec first, design changes in the Appendix C row "B2 meter"):
@@ -720,6 +755,7 @@ Built: `src/core/hooks/session-start.cjs` and its `SessionStart` registration in
         ⚠ PARTLY SUPERSEDED 2026-11-21 by docs/changelog.md (B8 docs build): per its section B8 docs, these consistency rows, the docs note on the 6.11 h loud line, and the CODEOWNERS row are built.
     - **B9 (install proof):** the `docs/install.md` render row; `docs/install-steps.json` carries both status line forms by shell, and the rendered PowerShell paste lines show `statusLine` with `& "<NODE>" "<KIT>/hooks/meter.cjs" --statusline` (no rendered block or merged settings file ever holds an unknown key; 12.2 a, b); the sandbox check that spawns each `hooks.json` command and runs the rendered status line command (SR-C5's sandbox half); the copy-by-hand check running the snippet strings and both status line forms, each under its shell (Git Bash and PowerShell on Windows); whether a project's settings `env` reaches hooks (6.11 h); the "sandbox load" checks of the `handoff` and `meter-statusline` skills (14.3).
         ⚠ PARTLY SUPERSEDED 2026-11-20 by docs/changelog.md (B9 build): per its section B9 install proof, these are built and run locally: the render row, both status line forms in install-steps.json, the hook spawns and the status line command in the sandbox check, the snippet strings under each shell, and the parts listing. Still held: whether a project settings env reaches hooks (6.11 h), and a skill load inside a live session; both need a login.
+        ⚠ PARTLY SUPERSEDED 2026-12-10 by docs/changelog.md (release check): per its section Release check for v0.1.0, both ran in a logged-in session on 2.1.329: a project settings env value reaches hooks, and both skills load their own text.
     - **T-37 for the core hooks:** not built, as in B2 (the atomic writes `fsync`, which Node 24's permission model refuses).
 - **Seams:** none new. `handleSessionStart` takes `execPath`, `gitCeiling` and `meterFile` as test-only context fields; `main(seams)` takes `gitCeiling` from the existing test launcher (`tests/helpers/meter-launch.cjs`), never from the environment.
 - **Review fixes** (the independent review of this stage found seven issues; spec first, Appendix C row "B3 session start, B4 skills"):
@@ -766,6 +802,7 @@ Built: `docs/install-steps.json` (13 install and 8 uninstall actions, the closed
         ⚠ PARTLY SUPERSEDED 2026-11-21 by docs/changelog.md (builder): per its section Day-one checks — live probe, logged-in half, third run (step 0c), for stub servers the `.mcp.json` half of T-11 (bare `node`), options and `CLAUDE_PROJECT_DIR` at the server, the `never_terms` arrival form (the forms the CLI stores) and the cache variable (at its default location) are answered there; a never-set string option with a `default` does not block. Still held: the real search server, a never-set option with no `default`, and a never-set boolean or number option with a `default`. The login part is superseded too: on a machine without the managed file a no-login `claude mcp list` launches plugin servers (row mcp-list (no login)), so these need such a machine, not a login.
     2. The copy-by-hand `mcp-add-user` and `mcp-remove-user` steps on this machine (live fact 1). Their arguments are proven in all three runs; CI (no managed file) runs them.
     3. Claude Code itself firing the installed hooks, a skill's load inside a live session (the `handoff` and `meter-statusline` "sandbox load": here only `plugin details` lists the skills), and whether a project's settings `env` reaches hooks (6.11 h). Need a login.
+        ⚠ PARTLY SUPERSEDED 2026-12-10 by docs/changelog.md (release check): per its section Release check for v0.1.0, answered there on 2.1.329: Claude Code fired the kit's session-start hook and started its meter hook (the debug log lists it), both skills loaded their own text, and a project settings env value reached hooks. A login was not needed for these parts (seen with no login before the sign-in).
     4. The `<owner>/<repo>#v<version>` form, the 3-OS CI run, macOS, Linux and the POSIX-only tests (the unreadable-file skip report). Need the host repo. CI's npm install of the pinned version is unverified until then.
 - **Each new safety test fails with its rule reverted** (a scratch copy under `sandbox/`, one rule at a time, then restored and passing; 9 of 9): the expansion decision (outside `CONFIG` or `KIT` refused) and the PowerShell half's plain-assignment check (guard); the snapshot's byte compare, the empty-settings delete, the marked-block removal and the kit-folder removal (byte-identical clean end; the last one through `copy-by-hand.mjs --check` itself); the Node stop at an existing folder, the rendered bash stop line, and the uninstall's `only_if_same_as` guard (never overwrite).
 - **Tests (Windows 11, Node 24.21.0):** 40 test files, 581 passed, 0 failed, 14 skipped (POSIX-only and other counted skips; new: the unreadable-file skip report); both scrub layers pass; guarded `validate --strict` passes on `src/core`, `src/search` and the marketplace root (succeeded 3, failed 0). macOS, Linux and Node 22 and 26 wait for CI (held).
@@ -916,6 +953,7 @@ The host repo exists and stays where it is (the owner's decision), so the held h
     - `scrub private: PASS (111 files)`
     - `validate --strict: succeeded 3, failed 0, skipped 0`
 - **Not run here:** the install lines themselves against the host repo (they need a logged-in session), macOS and Linux, Node 22 and 26; the next CI run covers the last two.
+    ⚠ PARTLY SUPERSEDED 2026-12-10 by docs/changelog.md (release check): per its section Release check for v0.1.0, `claude plugin marketplace add` with the host repo's git address and `claude plugin install` of both plugins ran with no login on 2.1.329; the short `<owner>/<repo>` form and the `#v<version>` form were not run.
 
 ### End gate round 1 (gate 5 fixes)
 
