@@ -119,7 +119,7 @@ Remove the status line entry first if you added one. Copy-by-hand has its own un
 
 - **Claude Code installation.** [GitHub Actions run 44899293415](https://github.com/robguida/pocotoko/actions/runs/44899293415) passed all nine jobs on Windows, macOS and Ubuntu with Node 22, 24 and 26. The workflow runs the test suite, strict plugin validation, sandbox installation checks and copy-by-hand checks. The [changelog](docs/changelog.md) records the release and the scope of those checks.
 - **Search results.** Run `node --test tests/search/golden.test.cjs`. The test builds the real index over a fixed set of notes and checks which file ranks first for exact, reworded and misspelled queries.
-- **ChatGPT components.** Six port checks passed on Windows with Node 24. They verified the portable skill layout, the packaged search server over stdio, project opt-in and exclusions, and meter warnings before and after a simulated compaction. Run `node --test tests/chatgpt/port.test.cjs` with Node 22 or later to reproduce them. A signed-in ChatGPT installation still needs a live check.
+- **ChatGPT components.** The port checks cover the portable skill layout, the packaged search server over stdio, project opt-in, exclusions and refusals, and meter warnings before and after a simulated compaction. Run `node --test tests/chatgpt/port.test.cjs` with Node 22 or later. A signed-in ChatGPT installation still needs a live check; the open points are listed in [ChatGPT setup and verification](docs/chatgpt.md#not-yet-proven).
 
 For the open Claude host checks, including interactive search settings and live skill loading, see [search verification details](docs/search.md#not-yet-proven) and [installation verification details](docs/install.md#not-yet-proven).
 

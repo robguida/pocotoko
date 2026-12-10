@@ -12,10 +12,11 @@ function writeJson(file, value) {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n', { flag: 'wx' });
 }
 
-function hookCommand(nodePath, windowsCmd) {
+// platform: test seam, so the Command Prompt refusal is checked on every OS.
+export function hookCommand(nodePath, windowsCmd, platform = process.platform) {
   const quotePosix = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
   const command = quotePosix(nodePath) + ' "$PLUGIN_ROOT/hooks/desktop-meter.cjs"';
-  if (process.platform !== 'win32') return { command };
+  if (platform !== 'win32') return { command };
   if (windowsCmd) {
     if (/[%!\r\n"]/.test(nodePath)) throw new Error('Node path cannot be represented safely in Command Prompt.');
     return { command, commandWindows: '""' + nodePath + '" "%PLUGIN_ROOT%\\hooks\\desktop-meter.cjs""' };
@@ -23,7 +24,8 @@ function hookCommand(nodePath, windowsCmd) {
   return { command, commandWindows: "& '" + nodePath.replaceAll("'", "''") + "' (Join-Path $env:PLUGIN_ROOT 'hooks/desktop-meter.cjs')" };
 }
 
-export function buildMarketplace({ windowsCmd = false } = {}) {
+// srcDir: test seam, so a broken copy of src/ can show the per-package failure path.
+export function buildMarketplace({ windowsCmd = false, srcDir = src } = {}) {
   if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Use Node.js 22 or later.');
   fs.mkdirSync(sandboxDir(repo), { recursive: true });
   const problems = checkSandboxFolder({ repo });
@@ -35,7 +37,7 @@ export function buildMarketplace({ windowsCmd = false } = {}) {
   const failures = [];
   for (const part of ['core', 'search']) {
     try {
-      const source = path.join(src, part);
+      const source = path.join(srcDir, part);
       const portable = path.join(source, 'chatgpt');
       const manifest = JSON.parse(fs.readFileSync(path.join(portable, 'plugin.json'), 'utf8'));
       const dest = path.join(plugins, manifest.name);
@@ -49,7 +51,8 @@ export function buildMarketplace({ windowsCmd = false } = {}) {
         for (const name of ['meter.cjs', 'desktop-meter.cjs']) {
           fs.copyFileSync(path.join(source, 'hooks', name), path.join(hooks, name));
         }
-        const handler = { type: 'command', ...hookCommand(process.execPath, windowsCmd), timeout: 5 };
+        // Seconds. A cold PowerShell start can take several; the meter stops itself after 2.5 s.
+        const handler = { type: 'command', ...hookCommand(process.execPath, windowsCmd), timeout: 30 };
         const events = ['PostModelRequest', 'PostCompact', 'UserPromptSubmit'];
         writeJson(path.join(hooks, 'hooks.json'), {
           hooks: Object.fromEntries(events.map((event) => [event, [{ hooks: [handler] }]])),
@@ -68,7 +71,11 @@ export function buildMarketplace({ windowsCmd = false } = {}) {
     } catch (err) { failures.push(part + ': ' + err.message); }
   }
   const summary = 'packages succeeded ' + entries.length + ', failed ' + failures.length + ', skipped 0';
-  if (failures.length) throw new Error([summary, ...failures].join('\n'));
+  if (failures.length) {
+    const err = new Error([summary, ...failures].join('\n'));
+    err.root = root; // the partial build folder, so a caller can remove it
+    throw err;
+  }
   const catalog = path.join(root, '.agents', 'plugins');
   fs.mkdirSync(catalog, { recursive: true });
   writeJson(path.join(catalog, 'marketplace.json'), {

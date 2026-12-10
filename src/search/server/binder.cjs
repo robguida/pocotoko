@@ -104,7 +104,13 @@ function installMode({ env, serverFile, home, platform = process.platform, deskt
     const dataRoot = path.join(home, desktopFolder, 'search');
     // This location belongs to the user. Never take opt-in or exclusions
     // from a plugin checkout, a project file, or a redirected profile folder.
-    const checked = fsx.checkedFolder(home, [desktopFolder, 'search'], platform);
+    let checked = fsx.checkedFolder(home, [desktopFolder, 'search'], platform);
+    // Windows reports a path through a file as missing, so a missing search
+    // folder also needs a sound parent.
+    if (checked.problem === 'missing') {
+      const parent = fsx.checkedFolder(home, [desktopFolder], platform);
+      if (parent.problem && parent.problem !== 'missing') checked = parent;
+    }
     if (checked.problem && checked.problem !== 'missing') {
       return { mode: 'none', reason: 'Search is off: the local settings folder is unsafe or unreadable.' };
     }

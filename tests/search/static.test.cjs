@@ -34,7 +34,7 @@ function shippedSources() {
 const SPEC_SERVER_FILES = ['server.cjs', 'rpc.cjs', 'binder.cjs', 'walker.cjs', 'ignore.cjs', 'floor.cjs', 'scan.cjs',
   'chunker.cjs', 'markers.cjs', 'tokenize.cjs', 'stem.cjs', 'index.cjs', 'rank.cjs', 'store.cjs', 'envelope.cjs', 'fsx.cjs'];
 
-test('the search server is exactly the 16 files of spec 4, plus .mcp.json and the rules template; no hooks/ or bin/ folder, no package.json (SR-39, SR-45)', () => {
+test('the search server is exactly the 16 files of spec 4; the search plugin holds them, .mcp.json, the rules template and the spec 4.1 ChatGPT port files (desktop.cjs, chatgpt/); no hooks/ or bin/ folder, no package.json (SR-39, SR-45)', () => {
   assert.deepEqual(fs.readdirSync(SERVER_DIR).sort(), SPEC_SERVER_FILES.slice().sort());
   assert.deepEqual(fs.readdirSync(SEARCH).sort(), ['.claude-plugin', '.mcp.json', 'chatgpt', 'desktop.cjs', 'server', 'templates'].sort());
   assert.deepEqual(fs.readdirSync(path.join(SEARCH, 'templates')), ['rules-block.md']);

@@ -47,11 +47,11 @@ There are three ways to install. Try them in this order.
 3. **Use the copy inside the extension (Windows, seen on one computer).** The Claude Code docs do not describe this, so it may change. The extension folder holds a `claude.exe` under `resources/native-binary`. In PowerShell, run the install lines with its full path in place of `claude`:
 
 ```powershell
-& "C:\Users\<you>\.vscode\extensions\anthropic.claude-code-<extension-version>-win32-x64\resources\native-binary\claude.exe" plugin marketplace add robguida/pocotoko#v<version>
-& "C:\Users\<you>\.vscode\extensions\anthropic.claude-code-<extension-version>-win32-x64\resources\native-binary\claude.exe" plugin install pocotoko@pocotoko
+& "$env:USERPROFILE\.vscode\extensions\<extension-folder>\resources\native-binary\claude.exe" plugin marketplace add robguida/pocotoko#v<version>
+& "$env:USERPROFILE\.vscode\extensions\<extension-folder>\resources\native-binary\claude.exe" plugin install pocotoko@pocotoko
 ```
 
-Replace `<you>` with your Windows user name, `<extension-version>` with the number in that folder's name on your computer, and `<version>` with a release number, as in the first install line.
+Replace `<extension-folder>` with the name of the folder in `$env:USERPROFILE\.vscode\extensions` whose name starts with `anthropic.claude-code-`. The rest of that name is the extension version and, after it, a system part that differs from computer to computer (for example on Windows on ARM). If there is more than one such folder, use the one with the highest version. For VS Code Insiders, look in `.vscode-insiders\extensions` and use `.vscode-insiders` in both lines. Replace `<version>` with a release number, as in the first install line.
 
 - After an install from a terminal, start a new session. On the computer where the third way was tried, VS Code was fully closed (every window) and opened again first.
 - `/plugin configure` is a `/plugin` line with something after it, so the chat panel does not run it. From a terminal, `claude plugin configure` does the same job.

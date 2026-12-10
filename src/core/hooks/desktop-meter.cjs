@@ -6,12 +6,18 @@ const meter = require('./meter.cjs');
 const EVENTS = new Set(['PostModelRequest', 'PostCompact', 'UserPromptSubmit']);
 
 // Each hook runs in a separate process. A sample contains only the input
-// count from a completed main-thread sampling request. Compaction invalidates
-// it. A separate receipt prevents a prompt from overwriting a newer sample.
+// count from a completed main-thread request. Compaction invalidates it. A
+// separate receipt prevents a prompt from overwriting a newer sample.
+// The host's hook docs list no `kind` field for PostModelRequest, so a request
+// without one is measured; a request that names any kind other than sampling
+// is skipped.
 function handle(input, env, gitCeiling = null) {
   if (!input || !EVENTS.has(input.hook_event_name) || input.agent_id || input.agent_type) return null;
   const event = input.hook_event_name;
-  if (event === 'PostModelRequest' && (input.kind !== 'sampling' || input.status !== 'completed')) return null;
+  if (event === 'PostModelRequest') {
+    if (input.status !== 'completed') return null;
+    if (input.kind !== undefined && input.kind !== 'sampling') return null;
+  }
   const sid = meter.cleanSessionId(input.session_id);
   const root = env.PLUGIN_DATA;
   if (!sid || !meter.isAbsoluteFor(input.cwd) || !meter.isAbsoluteFor(root)) return null;
@@ -60,17 +66,22 @@ function handle(input, env, gitCeiling = null) {
   return { systemMessage: message, hookSpecificOutput: { hookEventName: event, additionalContext: context } };
 }
 
-function run() {
+/**
+ * Entry. seams (test-only, from a launcher's function call, never from the
+ * environment or stdin): { gitCeiling }.
+ */
+function main(seams = {}) {
+  const gitCeiling = seams && typeof seams.gitCeiling === 'string' ? seams.gitCeiling : null;
   const timer = setTimeout(() => process.exit(0), meter.LIMITS.SELF_KILL_MS);
   timer.unref();
   meter.readStdin(process.stdin, meter.LIMITS.STDIN_MAX_BYTES, (text) => {
     try {
-      const result = handle(meter.parseJson(text), process.env);
+      const result = handle(meter.parseJson(text), process.env, gitCeiling);
       if (result) process.stdout.write(meter.asciiJson(result) + '\n');
     } catch (_) { /* An unavailable state directory must leave the prompt usable. */ }
     finally { clearTimeout(timer); }
   });
 }
 
-if (process.argv[1] && meter.samePath(meter.realLoose(process.argv[1]), __filename)) run();
-module.exports = { handle };
+if (process.argv[1] && meter.samePath(meter.realLoose(process.argv[1]), __filename)) main();
+module.exports = { handle, main };

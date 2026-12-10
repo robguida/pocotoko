@@ -217,6 +217,23 @@ Rule: `./src` holds only what ships. Everything else sits at the top.
 - `.gitattributes`: `* text=auto eol=lf`, so hashes and tests match on Windows checkouts.
 - **Changes this spec needs in the project's own `CLAUDE.md`: DONE** (applied before the fix-up pass, Appendix C). "Build from" points to this spec; the plugin location reads "two plugins, `src/core/` and `src/search/`"; the agent role-name line is removed (the kit ships no agents); the sandbox guard's read-only listing of the real config folder is allowed; the loop line reads succeeded / failed / skipped.
 
+### 4.1 ChatGPT port (as built)
+
+Recorded after the build. It adds files to the layout above; it changes no Claude Code behaviour. `docs/chatgpt.md` is the user page; `docs/changelog.md` records where the host docs and this build differ.
+
+| File | What it does |
+|---|---|
+| `src/core/chatgpt/plugin.json` | Manifest of the portable core package (`pocotoko`). |
+| `src/core/chatgpt/skills/handoff/SKILL.md`, `skills/model-routing/SKILL.md` | The two skills for the browser package and the desktop package. The hand-off is returned in chat. |
+| `src/core/chatgpt/project-instructions.txt` | Text a user appends to a ChatGPT Project's instructions in the browser. |
+| `src/core/hooks/desktop-meter.cjs` | The desktop chat meter. Handles `PostModelRequest` (stores the input count of a completed main-thread request), `PostCompact` (clears it) and `UserPromptSubmit` (warns once per tier). Reuses `meter.cjs` for its folder, path and Node checks and its thresholds. State lives in the host's `PLUGIN_DATA` folder, never inside the project or a Git work tree. |
+| `src/search/chatgpt/plugin.json`, `src/search/chatgpt/mcp.json` | Manifest and stdio launch of the desktop search package (`pocotoko-search`). |
+| `src/search/desktop.cjs` | The desktop search entry. Runs the same server in desktop mode: settings and index in `<home>/.pocotoko/search`, project = the launch folder, `projects` and the never-lists must be JSON arrays, and folders under `.codex`, `.agents`, `.claude`, `.pocotoko`, `CODEX_HOME` and the plugin folder are refused. |
+| `scripts/build-chatgpt.mjs` (dev only) | Builds a local desktop marketplace under `sandbox/`: the two packages, `.agents/plugins/marketplace.json`, the built `hooks/hooks.json` and `mcp.json` with the absolute Node path. Each package is built on its own; a failure is collected and reported as succeeded / failed / skipped. |
+| `tests/chatgpt/port.test.cjs` | The port tests. |
+
+- **Recorded exception to T-34 and SR-44 (no shell in a launch).** The desktop `hooks.json` runs the meter through a shell command string, not exec form. Reason: the desktop host's hook format takes a command string (`command`, with an optional Windows-only `commandWindows`); it has no `args` list. The build script quotes the Node path per shell: single quotes for POSIX `sh`, PowerShell form for `commandWindows` by default, or Command Prompt form with `--windows-cmd`, which refuses a Node path holding `%`, `!`, `"` or a line break. The desktop search launch (`mcp.json`) stays exec form. The Claude Code `hooks.json` and `.mcp.json` are unchanged and still follow T-34.
+
 ---
 
 ## 5. Dynamic modeling
