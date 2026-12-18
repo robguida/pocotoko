@@ -49,6 +49,14 @@ The built-in helpers follow the main chat's model unless a call says otherwise. 
 
 Which model a call really uses is settled in this order: the call's own setting, then the agent file's `model` line, then the `CLAUDE_CODE_SUBAGENT_MODEL` variable, then the main chat. That variable on its own does not move Explore or Plan. A second variable, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`, forces one model on every helper and makes per-call models ignored. To see what ran, use `/tasks` while helpers work: each row shows the model and effort. The version floors for these are in the skill text. The source is the vendor's subagent docs: https://code.claude.com/docs/en/sub-agents.md
 
+## Subagent Model Routing
+
+By default, `general-purpose` subagents inherit your main session's model and load full project context on every spawn. If your main session uses a flagship model, frequent subagent delegation quickly drains usage limits.
+
+* **Set a lighter default for subagents:** Export `CLAUDE_CODE_SUBAGENT_MODEL=haiku` (or `sonnet`) in your shell profile so routine searches and helper subagents run on a faster, lower-cost model.
+* **Scope subagent prompts tightly:** Delegate narrow, single-purpose lookups rather than open-ended tasks inside long-lived sessions.
+* **Skip unnecessary context:** Set `omitClaudeMd: true` in custom subagent definitions when the subagent does not need full repository instructions.
+
 ## Worked examples
 
 | You ask for | Size | Call it with | Why |
