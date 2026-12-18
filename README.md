@@ -1,30 +1,8 @@
 # PocoToko
-Poco (Spanish for "little") + Toko ("token").
 
-See when a Claude Code chat is getting long, then carry the exact next step into a fresh session with a short hand-off note.
+**Context hygiene and model-routing utilities for Claude Code.**
 
-**Using ChatGPT?** Use the [ChatGPT setup guide](docs/chatgpt.md) for browser Project instructions, the portable skills package, or the local desktop meter and optional search.
-
-PocoToko is an independent community project, not made, endorsed or supported by Anthropic. Claude and Claude Code are trademarks of Anthropic.
-
-## Quick start
-
-- Node.js 22 or newer, on your `PATH` (check with `node -v`).
-- Claude Code 2.1.329 or later. That is the version this kit was tested on, and both plugin manifests declare it as their floor (the `engines` field).
-
-Run this in your terminal to install the core plugin:
-
-```sh
-claude plugin install pocotoko --marketplace robguida/pocotoko
-```
-
-**Only the VS Code extension?** Its chat panel does not run `/plugin` install lines, and the extension does not put `claude` on your `PATH`, so the line above is not found. See [VS Code extension](docs/install.md#vs-code-extension) for three ways to install.
-
-After installing, open Claude Code in your project. To show the optional chat-length meter at the bottom of the screen, run `/pocotoko:meter-statusline`.
-
-Before leaving your current session, run `/pocotoko:handoff` to create a hand-off note. Then open a fresh session. If the note appeared in chat, paste it as your first message. If Claude saved the note to a file, ask Claude to read it using the path shown in the previous session.
-
-Example status line and hand-off note:
+Long sessions degrade reasoning quality and burn tokens on bloated context windows, while `/compact` often drops key implementation details. PocoToko gives you a live token meter, structured session hand-offs, and model-routing rules—with zero external dependencies.
 
 ```text
 chat 112k getting long (warn 100k/150k)
@@ -35,105 +13,42 @@ Key files: src/import.js, tests/import.test.js
 Open decision: Confirm the empty-file message with the maintainer.
 ```
 
-Both terminal methods for installing the core plugin from GitHub were verified with clean Claude Code 2.1.329 profiles on Windows. The automated tests and checks have run on Windows, macOS and Linux, each on Node 22, 24 and 26.
+## Why Use PocoToko?
+* **Catch context bloat early.** A live status-line meter warns you before context rot sets in.
+* **Reset without amnesia.** Generate a concise hand-off note so a fresh session picks up right where you left off.
+* **Cut subagent token burn.** Route helper calls and subagents to faster, lower-cost models automatically.
+* **Zero dependencies.** Pure Node.js built-ins; tested across Windows, macOS, and Linux.
 
-### Add the marketplace separately
+## Quick Start
+Requires **Node.js 22+** and **Claude Code 2.1.329+**.
 
-To add the marketplace first and choose a plugin separately, run these commands in your terminal:
-
-```sh
-claude plugin marketplace add robguida/pocotoko
-claude plugin install pocotoko@pocotoko
+```bash
+claude plugin install pocotoko --marketplace robguida/pocotoko
 ```
 
-To pin a published tag, append `#` and the tag to the marketplace source. The one-command install form needs Claude Code 2.1.292 or later from the shell. PocoToko's version requirement is listed above.
+1. Enable the status-line meter in your project: `/pocotoko:meter-statusline`
+2. Before resetting a long session, generate a checkpoint: `/pocotoko:handoff`
+3. Open a fresh session and paste the hand-off note (or point Claude to the saved file).
 
-### Clone the source or copy by hand
+*(Using the VS Code extension or installing manually? See [docs/install.md](docs/install.md).)*
 
-Clone the repo to inspect the code, contribute or follow the [copy-by-hand install steps](docs/install.md#copy-by-hand):
+## Optional: Local Doc Search
+Install the companion MCP server to run fast keyword searches over opted-in project notes without loading entire files into context:
 
-```sh
-git clone https://github.com/robguida/pocotoko.git
-```
-
-**Installing from a local folder is for developers only.** It runs the plugin from the source folder, which means the kit saves nothing: no meter warnings, no hand-off files, and search is off. To test plugin mode as a developer, install from a git source.
-
-## What comes with it
-
-- **Core:** Chat-length warnings, the hand-off skill, rules for choosing a model and effort for helper calls, and prompt cache guidance. See [session limits](docs/session-limits.md), [model and effort rules](docs/dynamic-modeling.md) and [prompt cache guidance](docs/prompt-cache.md).
-- **Optional search:** Local keyword search over project notes and docs, with exact and broader word matching. See [search options and limits](docs/search.md).
-
-PocoToko has no dependencies beyond Node.js built-ins. It ships no agents or process guide.
-
-### Add optional search
-
-After adding the marketplace, install search from your terminal:
-
-```sh
+```bash
 claude plugin install pocotoko-search@pocotoko
 ```
 
-Read [Before you turn search on](#before-you-turn-search-on) before listing folders in the `projects` option. In Claude Code, `/plugin configure` opens the plugin settings for the meter or search. Start a new session after changing plugin settings.
+* **Opt-in only.** Nothing is indexed until you add a folder via `/plugin configure`.
+* **Local storage.** Indexes live unencrypted in your local Claude plugin data folder—never index secrets or regulated data.
+* **Full details.** Read [docs/search.md](docs/search.md) for exclusion rules, Windows permissions, and enterprise MCP notes.
 
-## Windows and the Node program
+## Documentation
+* [Installation & Troubleshooting](docs/install.md) — VS Code setup, manual installs, Windows PATH details, and uninstall steps.
+* [Session Limits & Hand-Offs](docs/session-limits.md) — Configuring the meter thresholds and hand-off workflow.
+* [Model & Effort Routing](docs/dynamic-modeling.md) — Cutting token usage on helper calls and subagents.
+* [Prompt Cache & Token Habits](docs/prompt-cache.md) — Keeping caches warm and sessions lean.
+* [ChatGPT & Portable Skills](docs/chatgpt.md) — Using the portable skills and desktop meter outside Claude Code.
 
-- Plugin mode starts Node by the plain name `node`, found on your `PATH`, and has no Node-path option.
-- On Windows a repository could plant its own program named `node`, so how the program is found matters.
-- In the checks made for this kit (Claude Code 2.1.329), a planted copy did not run for any hook. It did not run for a plugin's MCP server started with `node` either.
-- The kit cannot control how Claude Code finds the program.
-- A copy-by-hand install always uses the full path of Node, and you must update it after you move or upgrade Node.
-
-More in `docs/install.md`.
-
-## Organisation-managed MCP settings
-
-If your organisation's managed MCP configuration takes exclusive control of MCP servers, you will not get plugin MCP servers, so the search plugin cannot start for you. This comes from the Claude Code docs, and two live runs showed it: with such a file in place no plugin MCP server was listed or started; with the file moved aside, they all were. The core plugin has only hooks and skills, so it is not affected. On a machine like that, the command that registers a server (`claude mcp add --scope user`) was refused when tried, so a copy-by-hand install cannot register the search server there either.
-
-## Before you turn search on
-
-Search is off until you list a project folder in the `projects` option. These points matter before you do.
-
-1. The search index is an unencrypted copy of text from your files. It is stored in Claude Code's plugin data folder, normally inside your Claude config folder. In a plugin install the index is under `<config folder>/plugins/data/pocotoko-search-pocotoko/indexes/<16 hex>/`, one folder per project, named by a hash. (If `CLAUDE_CODE_PLUGIN_CACHE_DIR` is set, the plugins folder is the folder that variable names, so the index is `<that folder>/data/pocotoko-search-pocotoko/indexes/<16 hex>/`.) A copy-by-hand install keeps it in `<KIT>/search/data/`. Any program running as you can read it.
-2. Backup or sync tools that copy your home folder or your Claude config folder copy the index too.
-3. Whatever search returns becomes part of the chat and is sent to the model provider, the same as when Claude reads the file.
-4. The secret scan is best effort. Keep secrets out of files you index. The kit skips common secret files by name.
-5. Files that come from outside (downloaded pages, vendored READMEs, pasted issue text) can carry hidden instructions. Search results are data. Take extra care if Claude can run commands without asking.
-6. On Windows the index takes the permissions of your profile folder. On a shared machine, check them.
-7. Uninstalling the plugin deletes the index when it is removed from the last place it is installed, unless you used `--keep-data`. In a few cases Claude Code keeps the folder. `docs/search.md` says where it is and how to delete it by hand.
-8. Do not index material you are not allowed to copy, such as some client or regulated data. A local copy can still break a policy.
-9. To switch search off for one project, remove its folder from the `projects` option. To switch it off everywhere, create a file named `OFF` in the search data folder: `pocotoko-search-pocotoko/` inside the plugins data folder for a plugin install, `<KIT>/search/data/` for copy-by-hand. To skip more, add your own never-terms. **Caveat:** in a plugin install, the never-lists (`never_terms`, `never_folders`, `never_globs`) may not narrow anything when they are set through the interactive `/plugin configure` form, or when you change only some options with `claude plugin configure`, until both are proven. In the checks, a list stored as one comma-separated line or as JSON-array text (the forms `claude plugin configure --values-stdin` stores) reached a plugin's server as stored, and the kit reads such a list entry by entry. Until both are proven, keep sensitive files out of enabled projects, or put the line `search: do not index` in the first 15 lines of a file. A `search-config.json` array in a copy-by-hand install is not affected. `docs/search.md` has the details.
-
-## Uninstall
-
-Uninstall leaves nothing the kit created, except what you chose to keep.
-
-```
-claude plugin uninstall pocotoko-search@pocotoko
-claude plugin uninstall pocotoko@pocotoko
-claude plugin marketplace remove pocotoko
-```
-
-Remove the status line entry first if you added one. Copy-by-hand has its own uninstall steps in `docs/install.md`. Notes in the default hand-off folder are deleted with the plugin, unless you used `--keep-data` or set a `handoff_dir`. A hand-off folder you chose yourself is yours; the kit never removes it.
-
-## Verified behavior
-
-- **Claude Code installation.** [GitHub Actions run 44899293415](https://github.com/robguida/pocotoko/actions/runs/44899293415) passed all nine jobs on Windows, macOS and Ubuntu with Node 22, 24 and 26. The workflow runs the test suite, strict plugin validation, sandbox installation checks and copy-by-hand checks. The [changelog](docs/changelog.md) records the release and the scope of those checks.
-- **Search results.** Run `node --test tests/search/golden.test.cjs`. The test builds the real index over a fixed set of notes and checks which file ranks first for exact, reworded and misspelled queries.
-- **ChatGPT components.** The port checks cover the portable skill layout, the packaged search server over stdio, project opt-in, exclusions and refusals, and meter warnings before and after a simulated compaction. Run `node --test tests/chatgpt/port.test.cjs` with Node 22 or later. A signed-in ChatGPT installation still needs a live check; the open points are listed in [ChatGPT setup and verification](docs/chatgpt.md#not-yet-proven).
-
-For the open Claude host checks, including interactive search settings and live skill loading, see [search verification details](docs/search.md#not-yet-proven) and [installation verification details](docs/install.md#not-yet-proven).
-
-## Docs
-
-- `docs/install.md`: both install paths, per-system notes, uninstall, troubleshooting.
-- `docs/dynamic-modeling.md`: the model and effort rules, with examples.
-- `docs/session-limits.md`: the meter, the status line and hand-off notes.
-- `docs/prompt-cache.md`: how the cache works and what rebuilds it.
-- `docs/search.md`: what search does, its options and its limits.
-- `docs/token-habits.md`: optional habits for shorter, cleaner chats.
-- `docs/changelog.md`: versions and what was checked.
-- `CONTRIBUTING.md` and `.github/SECURITY.md`: for contributors and for reporting a problem.
-
-## Licence
-
-MIT. See `LICENSE`.
+## License
+MIT — see [LICENSE](LICENSE).
